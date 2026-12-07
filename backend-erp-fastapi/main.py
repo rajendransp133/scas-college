@@ -37,6 +37,7 @@ from routers import (  # noqa: E402  (after logging/Sentry are configured)
     semesters,
     stats,
     students,
+    tc,
     teachers,
     terms,
     users,
@@ -165,6 +166,7 @@ for _module in (
     integrity,
     materials,
     stats,
+    tc,
     users,
 ):
     app.include_router(_module.router)

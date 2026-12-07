@@ -56,3 +56,7 @@ class AuditActionEnum(str, Enum):
     UNASSIGN_COURSE = "unassign-course"
     CREATE_TERM = "create-term"
     SET_CURRENT_TERM = "set-current-term"
+
+    # Transfer certificates (routers/tc.py). Printed from typed-in fields, not
+    # stored; the note names the TC no., reg. no. and student.
+    GENERATE_TC = "generate-tc"

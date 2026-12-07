@@ -314,6 +314,8 @@ export const AUDIT_ACTIONS = [
   "unassign-course",
   "create-term",
   "set-current-term",
+  // Transfer certificates — printed, not stored; the note names the TC.
+  "generate-tc",
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -352,6 +354,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   "unassign-course": "Unassigned teacher",
   "create-term": "Added term",
   "set-current-term": "Changed current term",
+  "generate-tc": "Generated TC",
 }
 
 /**

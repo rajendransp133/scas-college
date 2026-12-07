@@ -9,6 +9,7 @@ import {
   CalendarCheck,
   ClipboardCheck,
   ClipboardList,
+  FileText,
   FolderOpen,
   GraduationCap,
   Grid3x3,
@@ -75,6 +76,12 @@ const navGroups = [
       { href: "/attendance/summary", label: "Attendance Summary", icon: BarChart3 },
       { href: "/materials", label: "Study Materials", icon: FolderOpen },
     ],
+  },
+  {
+    // Admin + principal only: /tc is in no other role's route list, so
+    // isPathAllowed drops the group for everyone else.
+    label: "Certificates",
+    items: [{ href: "/tc", label: "Download TC", icon: FileText }],
   },
   {
     label: "Management",

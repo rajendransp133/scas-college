@@ -76,6 +76,7 @@ const ACTION_BADGE: Record<AuditAction, string> = {
   "unassign-course": DELETE,
   "create-term": CREATE,
   "set-current-term": NEUTRAL,
+  "generate-tc": "border-teal-200 bg-teal-50 text-teal-700",
 };
 
 const fmtWhen = (iso: string) =>
