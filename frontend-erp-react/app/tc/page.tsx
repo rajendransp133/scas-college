@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Image from "next/image";
 import { Eraser, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
@@ -8,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { COLLEGE_NAME } from "@/lib/branding";
+import { COLLEGE_LOGO, COLLEGE_NAME } from "@/lib/branding";
 import { errMsg } from "@/lib/api";
 import { todayLocal } from "@/lib/date";
 import { useAuth } from "@/lib/permissions";
@@ -176,8 +178,7 @@ export default function TcPage() {
 
   return (
     <div className="space-y-6">
-      {/* A4 page for the print dialog / "Save as PDF". */}
-      <style>{`@media print { @page { size: A4; margin: 15mm; } }`}</style>
+      <style>{PRINT_CSS}</style>
 
       <div data-print-hide>
         <PageHeader
@@ -213,53 +214,131 @@ export default function TcPage() {
           </CardContent>
         </Card>
 
-        <div className="overflow-x-auto print:overflow-visible">
-          <Certificate form={form} />
-        </div>
+        <Preview form={form} />
+      </div>
+
+      {/* What actually prints: a copy mounted straight on <body>, so the app
+          shell (sidebar, padding, min-height, toasts) can be removed from the
+          print entirely instead of leaving blank space behind. */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <div className="tc-print-root">
+            <Certificate form={form} />
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
+/** A4 width in CSS pixels (210mm at 96dpi). */
+const SHEET_PX = (210 / 25.4) * 96;
+
+/**
+ * On-screen preview: the certificate on an A4 sheet, zoomed down to fit the
+ * column (the sheet is wider than the space beside the form). Screen only —
+ * printing uses the unscaled copy on <body>.
+ */
+function Preview({ form }: { form: TcForm }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const ro = new ResizeObserver(([entry]) =>
+      setScale(Math.min(1, entry.contentRect.width / SHEET_PX)),
+    );
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <div ref={boxRef} className="min-w-0">
+      <div
+        style={{ zoom: scale }}
+        className="mx-auto h-[297mm] w-[210mm] bg-white p-[10mm] shadow-sm ring-1 ring-border"
+      >
+        <Certificate form={form} />
       </div>
     </div>
   );
 }
 
+/**
+ * One sheet at the browser's default print settings. The certificate is laid
+ * out at a fixed 255mm tall, which fits both A4 (277mm inside 10mm margins)
+ * and US Letter (259mm) — so it never spills onto a second page, whichever
+ * paper the printer defaults to.
+ */
+const PRINT_CSS = `
+.tc-print-root { display: none; }
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body > *:not(.tc-print-root) { display: none !important; }
+  .tc-print-root { display: block !important; }
+  html, body { background: #fff !important; }
+}
+`;
+
 function Certificate({ form }: { form: TcForm }) {
   const row = (label: string, value: string, indent = false) => (
-    <div className="grid grid-cols-[46%_1fr] gap-x-4 py-1.5" key={label}>
-      <div className={indent ? "pl-[45%]" : undefined}>{label}</div>
+    <div className="grid grid-cols-[47%_1fr] gap-x-[4mm] py-[1mm]" key={label}>
+      <div className={indent ? "pl-[40%]" : undefined}>{label}</div>
       <div className="font-medium uppercase">: {value}</div>
     </div>
   );
 
   return (
-    <div className="mx-auto min-h-[297mm] w-[210mm] bg-white px-[16mm] py-[14mm] font-serif text-[13.5px] leading-snug text-black shadow-sm ring-1 ring-border print:min-h-0 print:w-auto print:p-0 print:shadow-none print:ring-0">
-      <header className="text-center">
-        <h2 className="text-[26px] tracking-wide">{COLLEGE_NAME}</h2>
-        <p className="mt-2">2(f) Status of the UGC ACT, 1956</p>
-        <p>(Affiliated to Bharathidasan University, Tiruchirappalli)</p>
-        <p>Perumanadu, Pudukkottai Dt. - 622 104, Ph :04322 - 236 888</p>
-        <h3 className="mt-6 text-[22px] font-bold tracking-wide">
+    <div className="flex h-[255mm] flex-col font-serif text-[11pt] leading-[1.3] text-black">
+      <header className="relative text-center">
+        {/* Crest in the top corner. `priority` loads it eagerly — the print
+            copy is display:none on screen, where a lazy image never loads. */}
+        <div className="absolute left-0 top-0 size-[24mm]">
+          <Image
+            src={COLLEGE_LOGO}
+            alt={`${COLLEGE_NAME} crest`}
+            fill
+            sizes="96px"
+            className="object-contain"
+            priority
+          />
+        </div>
+        <div className="px-[26mm]">
+          <h2 className="text-[19pt] leading-tight tracking-wide">{COLLEGE_NAME}</h2>
+          <p className="mt-[1.5mm] text-[10.5pt]">2(f) Status of the UGC ACT, 1956</p>
+          <p className="text-[10.5pt]">
+            (Affiliated to Bharathidasan University, Tiruchirappalli)
+          </p>
+          <p className="text-[10.5pt]">
+            Perumanadu, Pudukkottai Dt. - 622 104, Ph :04322 - 236 888
+          </p>
+        </div>
+        <h3 className="mt-[5mm] text-[16pt] font-bold tracking-wide">
           TRANSFER CUM CONDUCT CERTIFICATE
         </h3>
       </header>
 
-      <div className="mt-8 flex justify-between gap-6 font-bold">
-        <div className="space-y-1">
+      <div className="mt-[6mm] flex justify-between gap-[6mm] font-bold">
+        <div className="space-y-[1mm]">
           <p>TC. No. {form.tcNo}</p>
           <p>Umis No: {form.umisNo}</p>
         </div>
-        <div className="space-y-1">
+        <div className="space-y-[1mm]">
           <p>Reg. No.: {form.regNo}</p>
           <p>Admn. No.: {form.admnNo}</p>
         </div>
       </div>
 
-      <div className="mt-6 px-[4mm]">
+      <div className="mt-[4mm] px-[3mm]">
         {BODY_FIELDS.map((f) => row(f.label, form[f.key]))}
-        <div className="py-1.5">10. Subjects studied</div>
+        <div className="py-[1mm]">10. Subjects studied</div>
         {SUBJECT_FIELDS.map((f) => row(f.label, form[f.key], true))}
         {TAIL_FIELDS.map((f) => row(f.label, form[f.key]))}
       </div>
 
-      <div className="mt-24 flex items-end justify-between gap-6 font-bold">
+      {/* mt-auto pins the signature line to the foot of the sheet. */}
+      <div className="mt-auto flex items-end justify-between gap-[6mm] pt-[12mm] font-bold">
         <p>Date: {form.issueDate}</p>
         <p>Signature of the Principal with Seal</p>
       </div>
